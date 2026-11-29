@@ -138,6 +138,48 @@
     /* Hidden YouTube player (audio only) */
     #yt-holder { position: fixed; width: 1px; height: 1px; left: -9999px; top: 0; opacity: 0; pointer-events: none; }
 
+    /* ---------- Floral wreath ---------- */
+    .wreath-box {
+      position: relative; width: min(86vw, 470px); aspect-ratio: 1; margin: 0 auto;
+      display: grid; place-items: center; perspective: 900px;
+    }
+    .wreath-box .tilt { position: absolute; inset: 0; transform-style: preserve-3d; transition: transform .25s ease-out; }
+    .wreath-box svg.wreath { width: 100%; height: 100%; overflow: visible; animation: float 7s ease-in-out infinite; }
+    .wreath-box .inner { position: relative; z-index: 1; transform: translateZ(40px); }
+    @keyframes float { 50% { transform: translateY(-8px) rotate(1.2deg); } }
+    #cover .wreath-box { width: min(70vw, 300px); }
+    #cover .wreath-box .initials { font-size: clamp(3rem, 15vw, 4.4rem); color: var(--gold); line-height: 1; }
+    .wreath .leaf, .wreath .bloom, .wreath .bud {
+      transform-box: fill-box; transform-origin: 50% 100%;
+      animation: grow .9s cubic-bezier(.2,.8,.3,1.2) both;
+      animation-play-state: paused;
+    }
+    .wreath .bloom, .wreath .bud { transform-origin: 50% 50%; }
+    .wreath.go .leaf, .wreath.go .bloom, .wreath.go .bud { animation-play-state: running; }
+    @keyframes grow { from { transform: scale(0) rotate(-25deg); opacity: 0; } }
+    #hero .names { font-size: clamp(2.6rem, 11vw, 4.4rem); margin: 0; }
+    #hero .names .amp { font-size: .6em; }
+
+    /* ---------- 3D falling petals ---------- */
+    #petals { position: fixed; inset: 0; pointer-events: none; z-index: 30; overflow: hidden; perspective: 600px; }
+    .petal {
+      position: absolute; top: -40px; left: var(--x);
+      width: var(--s); height: calc(var(--s) * .8);
+      background: radial-gradient(circle at 30% 30%, #fbe3dc, #e9b3a6 60%, #d99a8c);
+      border-radius: 150% 0 150% 0;
+      opacity: .85;
+      animation: fall var(--d) linear var(--delay) infinite;
+      box-shadow: inset -2px -2px 4px rgba(150, 80, 70, .15);
+    }
+    .petal.gold { background: radial-gradient(circle at 30% 30%, #f4e6c8, var(--gold-light) 60%, var(--gold)); }
+    @keyframes fall {
+      0%   { transform: translate3d(0, 0, 0) rotateX(0) rotateY(0) rotateZ(0); }
+      25%  { transform: translate3d(var(--sway), 28vh, 60px) rotateX(160deg) rotateY(60deg) rotateZ(40deg); }
+      50%  { transform: translate3d(calc(var(--sway) * -1), 56vh, -40px) rotateX(320deg) rotateY(140deg) rotateZ(90deg); }
+      75%  { transform: translate3d(var(--sway), 84vh, 30px) rotateX(480deg) rotateY(220deg) rotateZ(140deg); }
+      100% { transform: translate3d(0, 112vh, 0) rotateX(640deg) rotateY(300deg) rotateZ(180deg); }
+    }
+
     /* Reveal on scroll */
     .reveal { opacity: 0; transform: translateY(24px); transition: opacity .9s ease, transform .9s ease; }
     .reveal.in { opacity: 1; transform: none; }
@@ -145,6 +187,7 @@
     @media (prefers-reduced-motion: reduce) {
       *, *::before, *::after { animation: none !important; transition: none !important; }
       .reveal { opacity: 1; transform: none; }
+      #petals { display: none; }
     }
   </style>
 </head>
@@ -152,7 +195,10 @@
 
   <!-- Opening screen: the tap here also starts the music (browsers block autoplay with sound) -->
   <div id="cover" role="dialog" aria-label="Invitation">
-    <div class="seal script">A&amp;R</div>
+    <div class="wreath-box">
+      <div class="tilt"><svg class="wreath" data-wreath viewBox="-170 -170 340 340" aria-hidden="true"></svg></div>
+      <div class="inner initials script">A&amp;R</div>
+    </div>
     <p class="eyebrow">Vous êtes invités</p>
     <h1 class="script">Ahmed &amp; Rim</h1>
     <button class="btn" id="open-btn" type="button">Ouvrir l'invitation</button>
@@ -163,7 +209,10 @@
       <div class="frame" aria-hidden="true"></div>
       <div class="wrap">
         <p class="eyebrow">Nous nous marions</p>
-        <h2 class="names script">Ahmed <span class="amp">&amp;</span> Rim</h2>
+        <div class="wreath-box" id="hero-wreath">
+          <div class="tilt"><svg class="wreath" data-wreath viewBox="-170 -170 340 340" aria-hidden="true"></svg></div>
+          <h2 class="inner names script">Ahmed <span class="amp">&amp;</span> Rim</h2>
+        </div>
         <svg class="divider" viewBox="0 0 180 20" aria-hidden="true"><path d="M0 10h70M110 10h70" stroke="currentColor" stroke-width="1"/><path d="M90 2l6 8-6 8-6-8z" fill="none" stroke="currentColor"/><circle cx="76" cy="10" r="2" fill="currentColor"/><circle cx="104" cy="10" r="2" fill="currentColor"/></svg>
         <p class="date-line">Jeudi 24 décembre 2026<small>à 21h00</small></p>
       </div>
@@ -225,8 +274,94 @@
     <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg>
   </button>
   <div id="yt-holder"><div id="yt-player"></div></div>
+  <div id="petals" aria-hidden="true"></div>
 
   <script>
+    /* ---------- Floral wreath (drawn in SVG) ---------- */
+    const NS = "http://www.w3.org/2000/svg";
+    const el = (tag, attrs) => { const n = document.createElementNS(NS, tag); for (const k in attrs) n.setAttribute(k, attrs[k]); return n; };
+    const LEAF = "M0 0 C7 -9 7 -24 0 -32 C-7 -24 -7 -9 0 0Z";
+    const GREENS = ["#5f7d62", "#7d9a76", "#4a6650", "#93ab88"];
+
+    function bloom(x, y, size, color, delay) {
+      const g = el("g", { transform: `translate(${x} ${y})` });
+      const inner = el("g", { class: "bloom", style: `animation-delay:${delay}s` });
+      for (let i = 0; i < 5; i++) {
+        inner.appendChild(el("ellipse", { cx: 0, cy: -size * .55, rx: size * .42, ry: size * .6, fill: color, opacity: .92, transform: `rotate(${i * 72})` }));
+      }
+      for (let i = 0; i < 5; i++) {
+        inner.appendChild(el("ellipse", { cx: 0, cy: -size * .3, rx: size * .25, ry: size * .38, fill: "#fff6f1", opacity: .55, transform: `rotate(${i * 72 + 36})` }));
+      }
+      inner.appendChild(el("circle", { r: size * .22, fill: "#c9a46c" }));
+      inner.appendChild(el("circle", { r: size * .1, fill: "#8a6a3c" }));
+      g.appendChild(inner);
+      return g;
+    }
+
+    function drawWreath(svg) {
+      const R = 128, N = 44;
+      // thin gold ring
+      svg.appendChild(el("circle", { r: R, fill: "none", stroke: "#d9c29a", "stroke-width": 1 }));
+      svg.appendChild(el("circle", { r: R - 8, fill: "none", stroke: "#d9c29a", "stroke-width": .6, "stroke-dasharray": "2 5" }));
+      // leaves along the ring, alternating outward / inward
+      for (let i = 0; i < N; i++) {
+        const a = i * 360 / N;
+        const tilt = 90 + (i % 2 ? 38 : -38);
+        const scale = .7 + ((i * 37) % 10) / 25;
+        const g = el("g", { transform: `rotate(${a}) translate(0 ${-R}) rotate(${tilt}) scale(${scale})` });
+        g.appendChild(el("path", {
+          class: "leaf", d: LEAF, fill: GREENS[i % GREENS.length],
+          style: `animation-delay:${(i * .035).toFixed(2)}s`
+        }));
+        svg.appendChild(g);
+      }
+      // flower clusters: bottom (big), top-left & top-right (small)
+      const flowers = [
+        [180, 26, "#e9b3a6"], [158, 20, "#f4d9cf"], [202, 20, "#f4d9cf"], [140, 14, "#e9b3a6"], [220, 14, "#e9b3a6"],
+        [315, 18, "#f4d9cf"], [300, 12, "#e9b3a6"], [45, 18, "#f4d9cf"], [60, 12, "#e9b3a6"]
+      ];
+      flowers.forEach(([deg, size, color], k) => {
+        const rad = (deg - 90) * Math.PI / 180;
+        svg.appendChild(bloom(Math.cos(rad) * R, Math.sin(rad) * R, size, color, 1 + k * .12));
+      });
+      // little gold buds
+      [100, 120, 240, 260, 330, 30, 0].forEach((deg, k) => {
+        const rad = (deg - 90) * Math.PI / 180;
+        const g = el("g", { transform: `translate(${Math.cos(rad) * (R + 14)} ${Math.sin(rad) * (R + 14)})` });
+        g.appendChild(el("circle", { class: "bud", r: 3.2, fill: "#c9a46c", style: `animation-delay:${1.6 + k * .1}s` }));
+        svg.appendChild(g);
+      });
+    }
+    document.querySelectorAll("[data-wreath]").forEach(drawWreath);
+    const [coverWreath, heroWreath] = document.querySelectorAll("[data-wreath]");
+    coverWreath.classList.add("go");
+
+    /* 3D tilt of the hero wreath following the pointer (desktop) */
+    const heroBox = document.getElementById("hero-wreath");
+    const heroTilt = heroBox.querySelector(".tilt");
+    window.addEventListener("pointermove", e => {
+      if (e.pointerType !== "mouse") return;
+      const rx = (e.clientY / innerHeight - .5) * -16;
+      const ry = (e.clientX / innerWidth - .5) * 16;
+      heroTilt.style.transform = `rotateX(${rx}deg) rotateY(${ry}deg)`;
+    });
+
+    /* ---------- 3D falling petals ---------- */
+    function startPetals() {
+      const box = document.getElementById("petals");
+      const count = innerWidth < 600 ? 12 : 20;
+      for (let i = 0; i < count; i++) {
+        const p = document.createElement("span");
+        p.className = "petal" + (i % 4 === 0 ? " gold" : "");
+        p.style.setProperty("--x", Math.random() * 100 + "vw");
+        p.style.setProperty("--s", 10 + Math.random() * 12 + "px");
+        p.style.setProperty("--d", 9 + Math.random() * 9 + "s");
+        p.style.setProperty("--delay", -Math.random() * 15 + "s");
+        p.style.setProperty("--sway", (Math.random() * 60 + 20) * (Math.random() < .5 ? -1 : 1) + "px");
+        box.appendChild(p);
+      }
+    }
+
     /* ---------- Countdown (Tunisia is UTC+1 all year) ---------- */
     const target = new Date("2026-12-24T21:00:00+01:00").getTime();
     const pad = n => String(n).padStart(2, "0");
@@ -284,6 +419,8 @@
       document.body.classList.remove("locked");
       toggle.classList.add("visible");
       playMusic();
+      setTimeout(() => heroWreath.classList.add("go"), 400);
+      startPetals();
     });
 
     toggle.addEventListener("click", () => {
