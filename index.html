@@ -180,7 +180,7 @@
     .map { width: 100%; aspect-ratio: 4 / 3; border: 0; border-radius: 12px; margin: 1.2rem 0; box-shadow: 0 8px 22px rgba(0,0,0,.08); background: #e8e4d8; }
 
     /* Gallery (3D coverflow) */
-    .gallery { position: relative; height: min(110vw, 460px); perspective: 1100px; margin-top: .6rem; touch-action: pan-y; user-select: none; }
+    .gallery { position: relative; height: min(82.7vw, 360px); perspective: 1100px; margin-top: .6rem; touch-action: pan-y; user-select: none; }
     .gallery figure {
       position: absolute; top: 0; left: 50%; width: min(62vw, 270px); height: 100%; margin-left: calc(min(62vw, 270px) / -2);
       border-radius: 16px; overflow: hidden; background: #e8e2d4;
@@ -188,7 +188,8 @@
       transition: transform .7s cubic-bezier(.2,.8,.2,1), opacity .7s ease, filter .7s ease;
       cursor: pointer;
     }
-    .gallery figure img { width: 100%; height: 100%; object-fit: cover; }
+    .gallery figure img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; }
+    .gallery figure img.bg { object-fit: cover; filter: blur(18px) brightness(.9); transform: scale(1.15); }
     .gallery-nav { display: flex; align-items: center; justify-content: center; gap: 1.2rem; margin-top: 1rem; color: var(--muted); }
     .gallery-nav button { width: 40px; height: 40px; border-radius: 50%; border: 1px solid var(--gold-light); background: var(--paper); color: var(--green); cursor: pointer; font-size: 1.2rem; }
 
@@ -476,14 +477,14 @@
 
     /* ---------- Photo gallery ----------
        Put photos in assets/gallery/ and list their file names here, e.g. ["1.jpg", "2.jpg"] */
-    const PHOTOS = [];
+    const PHOTOS = ["1.jpg", "2.jpg", "3.jpg", "4.jpg"];
     (function () {
       if (!PHOTOS.length) return;
       document.getElementById("gallery-section").hidden = false;
       const box = document.getElementById("gallery");
       const figs = PHOTOS.map((f, i) => {
         const fig = document.createElement("figure");
-        fig.innerHTML = `<img src="assets/gallery/${f}" alt="Photo ${i + 1}" loading="lazy">`;
+        fig.innerHTML = `<img class="bg" src="assets/gallery/${f}" alt="" loading="lazy"><img src="assets/gallery/${f}" alt="Ahmed et Rim, photo ${i + 1}" loading="lazy">`;
         fig.addEventListener("click", () => go(i));
         box.appendChild(fig);
         return fig;
