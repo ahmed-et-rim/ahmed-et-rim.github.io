@@ -179,6 +179,36 @@
     .venue-name { font-size: 1.5rem; font-weight: 600; }
     .map { width: 100%; aspect-ratio: 4 / 3; border: 0; border-radius: 12px; margin: 1.2rem 0; box-shadow: 0 8px 22px rgba(0,0,0,.08); background: #e8e4d8; }
 
+    /* Gallery (3D coverflow) */
+    .gallery { position: relative; height: min(110vw, 460px); perspective: 1100px; margin-top: .6rem; touch-action: pan-y; user-select: none; }
+    .gallery figure {
+      position: absolute; top: 0; left: 50%; width: min(62vw, 270px); height: 100%; margin-left: calc(min(62vw, 270px) / -2);
+      border-radius: 16px; overflow: hidden; background: #e8e2d4;
+      box-shadow: 0 18px 40px rgba(40, 40, 30, .25);
+      transition: transform .7s cubic-bezier(.2,.8,.2,1), opacity .7s ease, filter .7s ease;
+      cursor: pointer;
+    }
+    .gallery figure img { width: 100%; height: 100%; object-fit: cover; }
+    .gallery-nav { display: flex; align-items: center; justify-content: center; gap: 1.2rem; margin-top: 1rem; color: var(--muted); }
+    .gallery-nav button { width: 40px; height: 40px; border-radius: 50%; border: 1px solid var(--gold-light); background: var(--paper); color: var(--green); cursor: pointer; font-size: 1.2rem; }
+
+    /* Guestbook */
+    .gb-form { display: grid; gap: .8rem; text-align: left; }
+    .gb-form input, .gb-form textarea {
+      width: 100%; font: inherit; font-size: 1.05rem; color: var(--ink);
+      background: #fff; border: 1px solid var(--gold-light); border-radius: 10px; padding: .75rem .9rem;
+    }
+    .gb-form textarea { min-height: 110px; resize: vertical; }
+    .gb-form input:focus, .gb-form textarea:focus { outline: 2px solid rgba(176,141,87,.35); border-color: var(--gold); }
+    .gb-form .row { display: flex; justify-content: space-between; align-items: center; gap: 1rem; }
+    .gb-status { font-size: .95rem; color: var(--green-2); }
+    .wishes { display: grid; gap: .8rem; margin-top: 1.6rem; text-align: left; max-height: 520px; overflow-y: auto; padding: 2px; }
+    .wish { background: #fff; border: 1px solid #eee3cf; border-radius: 12px; padding: .9rem 1rem; box-shadow: 0 4px 12px rgba(0,0,0,.03); animation: wishIn .6s ease both; }
+    @keyframes wishIn { from { opacity: 0; transform: translateY(10px); } }
+    .wish header { display: flex; justify-content: space-between; gap: .6rem; font-size: .85rem; color: var(--muted); }
+    .wish header b { color: var(--ink); font-size: 1rem; }
+    .wish p { margin-top: .3rem; white-space: pre-wrap; word-break: break-word; }
+
     footer { text-align: center; padding: 2rem 1rem 6rem; }
     footer .script { font-size: 2.6rem; color: var(--gold); }
 
@@ -301,6 +331,19 @@
       </div>
     </section>
 
+    <!-- ================= Photo gallery (hidden until photos are listed in PHOTOS below) ================= -->
+    <section id="gallery-section" hidden>
+      <div class="wrap reveal" style="text-align:center">
+        <h2 class="title">Galerie photos</h2>
+        <div class="gallery" id="gallery"></div>
+        <div class="gallery-nav">
+          <button type="button" id="g-prev" aria-label="Photo précédente">‹</button>
+          <span id="g-count">1 / 1</span>
+          <button type="button" id="g-next" aria-label="Photo suivante">›</button>
+        </div>
+      </div>
+    </section>
+
     <!-- ================= Countdown + calendar ================= -->
     <section>
       <div class="wrap reveal">
@@ -340,6 +383,24 @@
             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 11l18-8-8 18-2-8z"/></svg>
             Itinéraire
           </a>
+        </div>
+      </div>
+    </section>
+    <!-- ================= Guestbook (hidden until GUESTBOOK_URL is set below) ================= -->
+    <section id="guestbook-section" hidden>
+      <div class="wrap reveal">
+        <div class="panel">
+          <h2 class="title">Livre d'or</h2>
+          <p class="muted" style="margin-bottom:1.2rem">Laissez un petit mot aux mariés</p>
+          <form class="gb-form" id="gb-form">
+            <input name="name" maxlength="60" required placeholder="Votre nom *" autocomplete="name">
+            <textarea name="message" maxlength="500" required placeholder="Vos vœux *"></textarea>
+            <div class="row">
+              <span class="gb-status" id="gb-status" aria-live="polite"></span>
+              <button class="btn" type="submit" id="gb-send">Envoyer</button>
+            </div>
+          </form>
+          <div class="wishes" id="wishes"></div>
         </div>
       </div>
     </section>
@@ -411,6 +472,78 @@
         "DESCRIPTION:https://maps.app.goo.gl/YWhKmfdTW3p1YtVc9", "END:VEVENT", "END:VCALENDAR"
       ].join("\r\n");
       document.getElementById("ics").href = "data:text/calendar;charset=utf-8," + encodeURIComponent(ics);
+    })();
+
+    /* ---------- Photo gallery ----------
+       Put photos in assets/gallery/ and list their file names here, e.g. ["1.jpg", "2.jpg"] */
+    const PHOTOS = [];
+    (function () {
+      if (!PHOTOS.length) return;
+      document.getElementById("gallery-section").hidden = false;
+      const box = document.getElementById("gallery");
+      const figs = PHOTOS.map((f, i) => {
+        const fig = document.createElement("figure");
+        fig.innerHTML = `<img src="assets/gallery/${f}" alt="Photo ${i + 1}" loading="lazy">`;
+        fig.addEventListener("click", () => go(i));
+        box.appendChild(fig);
+        return fig;
+      });
+      let cur = 0;
+      function go(n) {
+        cur = (n + figs.length) % figs.length;
+        figs.forEach((fig, i) => {
+          let off = i - cur;
+          if (off > figs.length / 2) off -= figs.length;
+          if (off < -figs.length / 2) off += figs.length;
+          const a = Math.abs(off);
+          fig.style.transform = `translateX(${off * 62}%) translateZ(${-a * 160}px) rotateY(${-off * 35}deg)`;
+          fig.style.opacity = a > 2 ? 0 : 1 - a * .25;
+          fig.style.filter = a ? "brightness(.85)" : "none";
+          fig.style.zIndex = 10 - a;
+        });
+        document.getElementById("g-count").textContent = `${cur + 1} / ${figs.length}`;
+      }
+      document.getElementById("g-prev").onclick = () => go(cur - 1);
+      document.getElementById("g-next").onclick = () => go(cur + 1);
+      let x0 = null;
+      box.addEventListener("pointerdown", e => x0 = e.clientX);
+      box.addEventListener("pointerup", e => { if (x0 !== null && Math.abs(e.clientX - x0) > 40) go(cur + (e.clientX < x0 ? 1 : -1)); x0 = null; });
+      setInterval(() => { if (!document.hidden) go(cur + 1); }, 5000);
+      go(0);
+    })();
+
+    /* ---------- Guestbook (Google Sheet via Apps Script, see guestbook/apps-script.gs) ---------- */
+    const GUESTBOOK_URL = ""; // paste the Apps Script web-app URL here
+    (function () {
+      if (!GUESTBOOK_URL) return;
+      document.getElementById("guestbook-section").hidden = false;
+      const list = document.getElementById("wishes");
+      const status = document.getElementById("gb-status");
+      const fmt = d => { const t = new Date(d); return isNaN(t) ? "" : t.toLocaleDateString("fr-FR", { day: "numeric", month: "short", year: "numeric" }); };
+      function card(w, prepend) {
+        const el = document.createElement("article");
+        el.className = "wish";
+        el.innerHTML = "<header><b></b><span></span></header><p></p>";
+        el.querySelector("b").textContent = w.name;
+        el.querySelector("span").textContent = fmt(w.date);
+        el.querySelector("p").textContent = w.message;
+        prepend ? list.prepend(el) : list.appendChild(el);
+      }
+      fetch(GUESTBOOK_URL).then(r => r.json()).then(rows => rows.forEach(w => card(w))).catch(() => {});
+      document.getElementById("gb-form").addEventListener("submit", async e => {
+        e.preventDefault();
+        const form = e.target, btn = document.getElementById("gb-send");
+        const data = new URLSearchParams(new FormData(form));
+        btn.disabled = true; status.textContent = "Envoi…";
+        try {
+          await fetch(GUESTBOOK_URL, { method: "POST", mode: "no-cors", body: data });
+          card({ name: data.get("name"), message: data.get("message"), date: new Date() }, true);
+          form.reset(); status.textContent = "Merci pour votre message ♥";
+        } catch {
+          status.textContent = "Oups, réessayez plus tard.";
+        }
+        btn.disabled = false;
+      });
     })();
 
     /* ---------- Scroll reveal ---------- */
